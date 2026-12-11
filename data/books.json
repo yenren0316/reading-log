@@ -55,6 +55,21 @@
       "id": "a0cdb169-d5fd-479f-8ca5-c8ef766912ff",
       "deleted": true,
       "updatedAt": "2026-12-11T03:58:57.293Z"
+    },
+    {
+      "id": "c40a3be4-453e-4d7b-8db4-c70513048686",
+      "createdAt": "2026-12-11T06:03:42.323Z",
+      "title": "進烤箱的好日子",
+      "author": "李佳穎",
+      "publisher": "自轉星球文化（UDN）",
+      "status": "want",
+      "format": "paper",
+      "isbn": "9789869202176",
+      "purchased": "",
+      "started": "",
+      "finished": "",
+      "note": "",
+      "updatedAt": "2026-12-11T06:03:42.323Z"
     }
   ]
 }
