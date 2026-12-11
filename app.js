@@ -315,7 +315,11 @@ async function searchGoogle(q, signal) {
     if (!res.ok) {
       // Pass on Google's own explanation so a key problem can be told apart from a quota one.
       let reason = '';
-      try { reason = (await res.json()).error.message || ''; } catch { /* no details */ }
+      try {
+        const e = (await res.json()).error;
+        const codes = [...(e.errors || []), ...(e.details || [])].map(d => d.reason).filter(Boolean);
+        reason = [e.message, ...new Set(codes)].filter(Boolean).join(' / ');
+      } catch { /* no details */ }
       throw new Error(`${res.status} ${reason}`.trim());
     }
     const items = mapGoogle(await res.json());
