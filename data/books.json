@@ -53,18 +53,8 @@
     },
     {
       "id": "a0cdb169-d5fd-479f-8ca5-c8ef766912ff",
-      "createdAt": "2026-12-11T03:39:45.800Z",
-      "title": "进烤箱的好日子",
-      "author": "李佳颖",
-      "publisher": "Zi zhuan xing qiu wen hua chuang yi shi ye you xian gong si",
-      "status": "done",
-      "format": "paper",
-      "isbn": "9789869202176",
-      "purchased": "",
-      "started": "",
-      "finished": "2026-12-11",
-      "note": "",
-      "updatedAt": "2026-12-11T03:41:48.096Z"
+      "deleted": true,
+      "updatedAt": "2026-12-11T03:58:57.293Z"
     }
   ]
 }
