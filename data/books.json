@@ -3,17 +3,8 @@
   "books": [
     {
       "id": "51d906d3-7cf6-48a5-abba-d6105f4b8708",
-      "createdAt": "2026-12-11T03:27:32.670Z",
-      "title": "魚眼",
-      "author": "",
-      "status": "want",
-      "format": "paper",
-      "isbn": "",
-      "purchased": "",
-      "started": "",
-      "finished": "",
-      "note": "",
-      "updatedAt": "2026-12-11T03:27:32.670Z"
+      "deleted": true,
+      "updatedAt": "2026-12-11T03:31:40.635Z"
     }
   ]
 }
