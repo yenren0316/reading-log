@@ -55,6 +55,21 @@
       "finished": "2026-12-11",
       "note": "",
       "updatedAt": "2026-12-11T06:04:44.255Z"
+    },
+    {
+      "id": "08d760f1-a092-4596-b134-a2b6affbdb30",
+      "createdAt": "2026-12-11T06:05:54.818Z",
+      "title": "魚眼",
+      "author": "薛西斯",
+      "publisher": "",
+      "status": "want",
+      "format": "paper",
+      "isbn": "",
+      "purchased": "",
+      "started": "",
+      "finished": "",
+      "note": "",
+      "updatedAt": "2026-12-11T06:05:54.818Z"
     }
   ]
 }
