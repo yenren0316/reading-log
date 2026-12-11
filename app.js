@@ -320,6 +320,13 @@ cfgForm.addEventListener('submit', async e => {
   cfg.path = cfg.path.replace(/^\/+/, '');
   const msg = $('cfgMsg');
   msg.hidden = false;
+  // Checked here rather than by the browser: it cannot point at a field inside the collapsed section.
+  const missing = CFG_FIELDS.find(f => !cfg[f]);
+  if (missing) {
+    if (missing !== 'token') $('cfgAdvanced').open = true;
+    msg.textContent = missing === 'token' ? '請貼上存取權杖' : '請展開「儲存位置」把欄位填完整';
+    return;
+  }
   msg.textContent = '測試連線中…';
   try {
     await fetchRemote(cfg);

@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -60,7 +60,7 @@
 </dialog>
 
 <dialog id="cfgDlg">
-  <form id="cfgForm" method="dialog">
+  <form id="cfgForm" method="dialog" novalidate>
     <h2>GitHub 同步設定</h2>
     <p class="hint">資料會存成指定 repo 裡的一個 JSON 檔。權杖只存在這台裝置的瀏覽器裡。</p>
     <details id="cfgAdvanced">
@@ -85,6 +85,6 @@
   </form>
 </dialog>
 
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
