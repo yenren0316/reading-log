@@ -22,7 +22,7 @@
   "version": 1,
   "books": [
     {
-      "id": "…", "title": "書名", "author": "作者",
+      "id": "…", "title": "書名", "author": "作者", "publisher": "出版社",
       "status": "want | owned | reading | done | dropped",
       "format": "paper | readmoo | other",
       "isbn": "", "purchased": "", "started": "", "finished": "", "note": "",

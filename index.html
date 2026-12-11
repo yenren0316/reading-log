@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header class="top">
@@ -37,8 +37,12 @@
   <form id="bookForm" method="dialog">
     <h2 id="bookDlgTitle">新增書籍</h2>
     <label>書名<input name="title" required autocomplete="off"></label>
+    <ul id="suggest" class="suggest" hidden></ul>
     <p id="dupWarn" class="warn" hidden></p>
-    <label>作者<input name="author" autocomplete="off"></label>
+    <div class="row">
+      <label>作者<input name="author" autocomplete="off"></label>
+      <label>出版社<input name="publisher" autocomplete="off"></label>
+    </div>
     <div class="row">
       <label>狀態<select name="status"></select></label>
       <label>格式<select name="format"></select></label>
@@ -85,6 +89,6 @@
   </form>
 </dialog>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

@@ -225,7 +225,7 @@ function render() {
 /* ---------- book dialog ---------- */
 
 const bookForm = $('bookForm');
-const FIELDS = ['title', 'author', 'status', 'format', 'isbn', 'purchased', 'started', 'finished', 'note'];
+const FIELDS = ['title', 'author', 'publisher', 'status', 'format', 'isbn', 'purchased', 'started', 'finished', 'note'];
 
 function fillSelect(select, pairs) {
   select.replaceChildren(...pairs.map(([value, text]) => el('option', { value }, text)));
@@ -255,8 +255,78 @@ function checkDuplicate() {
     : '';
 }
 
-bookForm.elements.title.addEventListener('input', checkDuplicate);
-bookForm.elements.isbn.addEventListener('input', checkDuplicate);
+/* ---------- book lookup (Google Books) ---------- */
+
+let lookupTimer = 0;
+let lookupAbort = null;
+
+function clearSuggest() {
+  clearTimeout(lookupTimer);
+  if (lookupAbort) lookupAbort.abort();
+  $('suggest').hidden = true;
+  $('suggest').replaceChildren();
+}
+function scheduleLookup(query) {
+  clearSuggest();
+  query = query.trim();
+  const digits = query.replace(/[-\s]/g, '');
+  const isIsbn = /^(\d{9}[\dXx]|\d{13})$/.test(digits);
+  if (query.length < 2 || (/^[\d-\s]+$/.test(query) && !isIsbn)) return;
+  lookupTimer = setTimeout(() => lookup(isIsbn ? `isbn:${digits}` : query), 450);
+}
+async function lookup(q) {
+  lookupAbort = new AbortController();
+  const box = $('suggest');
+  try {
+    const url = 'https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=8&country=TW&q=' + encodeURIComponent(q);
+    const res = await fetch(url, { signal: lookupAbort.signal });
+    if (!res.ok) throw new Error(String(res.status));
+    const items = ((await res.json()).items || []).map(item => {
+      const v = item.volumeInfo || {};
+      const ids = v.industryIdentifiers || [];
+      const isbn = (ids.find(i => i.type === 'ISBN_13') || ids.find(i => i.type === 'ISBN_10') || {}).identifier || '';
+      return {
+        title: v.title || '',
+        author: (v.authors || []).join('、'),
+        publisher: v.publisher || '',
+        year: (v.publishedDate || '').slice(0, 4),
+        isbn,
+        zh: (v.language || '').startsWith('zh'),
+      };
+    }).filter(b => b.title).sort((x, y) => y.zh - x.zh);
+    if (!items.length) {
+      box.replaceChildren(el('li', { className: 'none' }, '查不到書目資料，請手動填寫'));
+    } else {
+      box.replaceChildren(...items.map(b => {
+        const btn = el('button', { type: 'button' },
+          el('span', { className: 'title' }, b.title),
+          el('span', { className: 'meta' }, [b.author, b.publisher, b.year, b.isbn].filter(Boolean).join('・')));
+        btn.addEventListener('click', () => {
+          for (const f of ['title', 'author', 'publisher', 'isbn']) if (b[f]) bookForm.elements[f].value = b[f];
+          clearSuggest();
+          checkDuplicate();
+        });
+        return el('li', null, btn);
+      }));
+    }
+    box.hidden = false;
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    box.replaceChildren(el('li', { className: 'none' }, '書目查詢暫時無法使用，請手動填寫'));
+    box.hidden = false;
+  }
+}
+
+for (const name of ['title', 'isbn']) {
+  const onChange = e => {
+    checkDuplicate();
+    // Skip half-typed input from a Chinese input method; compositionend fires when it settles.
+    if (!e.isComposing) scheduleLookup(e.target.value);
+  };
+  bookForm.elements[name].addEventListener('input', onChange);
+  bookForm.elements[name].addEventListener('compositionend', onChange);
+}
+$('bookDlg').addEventListener('close', clearSuggest);
 bookForm.elements.status.addEventListener('change', () => {
   const { status, started, finished } = bookForm.elements;
   if (status.value === 'reading' && !started.value) started.value = today();
