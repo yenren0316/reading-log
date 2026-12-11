@@ -1,0 +1,9 @@
+{
+  "name": "閱讀紀錄",
+  "short_name": "閱讀紀錄",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f6f3ee",
+  "theme_color": "#8a4b2a",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
