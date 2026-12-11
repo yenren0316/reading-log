@@ -290,10 +290,10 @@ async function searchNeoDB(q, signal) {
     languages: b.language || [],
   }));
 }
-async function searchGoogle(q, signal) {
-  const res = await fetch('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=8&country=TW&q=' + encodeURIComponent(q), { signal });
-  if (!res.ok) throw new Error(String(res.status));
-  return ((await res.json()).items || []).map(item => {
+const LS_GKEY = 'readingLog.googleBooksKey';
+
+function mapGoogle(data) {
+  return (data.items || []).map(item => {
     const v = item.volumeInfo || {};
     const ids = v.industryIdentifiers || [];
     return {
@@ -306,49 +306,56 @@ async function searchGoogle(q, signal) {
     };
   });
 }
+async function searchGoogle(q, signal) {
+  const base = 'https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=10&country=TW&key='
+    + encodeURIComponent(readLS(LS_GKEY)) + '&q=' + encodeURIComponent(q);
+  // Ask for Traditional Chinese first; if that finds nothing, ask again unrestricted and filter here.
+  for (const extra of ['&langRestrict=zh-TW', '']) {
+    const res = await fetch(base + extra, { signal });
+    if (!res.ok) throw new Error(String(res.status));
+    const items = mapGoogle(await res.json());
+    const kept = extra ? items : items.filter(b => isTraditional(b.isbn, b.languages));
+    if (kept.length) return kept;
+  }
+  return [];
+}
 async function lookup(q) {
   lookupAbort = new AbortController();
   const { signal } = lookupAbort;
   const box = $('suggest');
+  const hasKey = Boolean(readLS(LS_GKEY));
+  // With a personal key Google Books goes first; NeoDB fills in what it misses.
+  const sources = hasKey ? [['Google Books', searchGoogle], ['NeoDB', searchNeoDB]] : [['NeoDB', searchNeoDB]];
+  let items = [];
+  const notes = [];
   try {
-    let items = [];
-    let failed = 0;
-    // NeoDB first; Google Books only when NeoDB has nothing (its keyless quota often runs out).
-    for (const search of [searchNeoDB, searchGoogle]) {
+    for (const [name, search] of sources) {
       try {
-        items = (await search(q, signal)).filter(b => b.title);
+        items = (await search(q, signal)).filter(b => b.title && (search === searchGoogle || isTraditional(b.isbn, b.languages)));
       } catch (err) {
         if (err.name === 'AbortError') throw err;
-        failed++;
+        notes.push(name === 'Google Books' && /^(400|403)$/.test(err.message)
+          ? 'Google Books 金鑰無法使用，請檢查金鑰與網站限制設定'
+          : `${name} 暫時無法查詢`);
       }
       if (items.length) break;
     }
-    if (!items.length && failed === 2) throw new Error('lookup unavailable');
-    items = items
-      .map(b => ({ ...b, trad: isTraditional(b.isbn, b.languages) }))
-      .sort((x, y) => y.trad - x.trad)
-      .slice(0, 10);
-    if (!items.length) {
-      box.replaceChildren(el('li', { className: 'none' }, '查不到書目資料，請手動填寫'));
-    } else {
-      box.replaceChildren(...items.map(b => {
-        const btn = el('button', { type: 'button' },
-          el('span', { className: 'title' }, b.title),
-          el('span', { className: 'meta' }, [b.author, b.publisher, b.year, b.isbn].filter(Boolean).join('・')));
-        btn.addEventListener('click', () => {
-          for (const f of ['title', 'author', 'publisher', 'isbn']) if (b[f]) bookForm.elements[f].value = b[f];
-          clearSuggest();
-          checkDuplicate();
-        });
-        return el('li', null, btn);
-      }));
-    }
-    box.hidden = false;
-  } catch (err) {
-    if (err.name === 'AbortError') return;
-    box.replaceChildren(el('li', { className: 'none' }, '書目查詢暫時無法使用，請手動填寫'));
-    box.hidden = false;
-  }
+  } catch { return; }
+  const rows = items.slice(0, 10).map(b => {
+    const btn = el('button', { type: 'button' },
+      el('span', { className: 'title' }, b.title),
+      el('span', { className: 'meta' }, [b.author, b.publisher, b.year, b.isbn].filter(Boolean).join('・')));
+    btn.addEventListener('click', () => {
+      for (const f of ['title', 'author', 'publisher', 'isbn']) if (b[f]) bookForm.elements[f].value = b[f];
+      clearSuggest();
+      checkDuplicate();
+    });
+    return el('li', null, btn);
+  });
+  if (!rows.length) rows.push(el('li', { className: 'none' }, '查不到繁體書目，請手動填寫'));
+  rows.push(...notes.map(n => el('li', { className: 'none' }, n)));
+  box.replaceChildren(...rows);
+  box.hidden = false;
 }
 
 for (const name of ['title', 'isbn']) {
@@ -410,6 +417,7 @@ $('syncBtn').addEventListener('click', () => {
   $('cfgWhere').textContent = owner.value ? `${owner.value}/${repo.value}/${path.value}` : '尚未設定';
   $('cfgAdvanced').open = !owner.value || !repo.value;
   $('disconnectBtn').hidden = !cfg;
+  cfgForm.elements.googleKey.value = readLS(LS_GKEY) || '';
   const msg = $('cfgMsg');
   const failed = $('syncBtn').dataset.state === 'error';
   msg.hidden = !failed;
@@ -422,6 +430,7 @@ cfgForm.addEventListener('submit', async e => {
   const cfg = {};
   for (const f of CFG_FIELDS) cfg[f] = cfgForm.elements[f].value.trim();
   cfg.path = cfg.path.replace(/^\/+/, '');
+  writeLS(LS_GKEY, cfgForm.elements.googleKey.value.trim() || null);
   const msg = $('cfgMsg');
   msg.hidden = false;
   // Checked here rather than by the browser: it cannot point at a field inside the collapsed section.

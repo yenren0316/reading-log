@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="top">
@@ -65,8 +65,8 @@
 
 <dialog id="cfgDlg">
   <form id="cfgForm" method="dialog" novalidate>
-    <h2>GitHub 同步設定</h2>
-    <p class="hint">資料會存成指定 repo 裡的一個 JSON 檔。權杖只存在這台裝置的瀏覽器裡。</p>
+    <h2>同步與書目設定</h2>
+    <p class="hint">資料會存成指定 repo 裡的一個 JSON 檔。權杖與金鑰只存在這台裝置的瀏覽器裡。</p>
     <details id="cfgAdvanced">
       <summary>儲存位置：<span id="cfgWhere"></span></summary>
     <div class="row">
@@ -79,6 +79,7 @@
     </div>
     </details>
     <label>存取權杖<input name="token" type="password" required autocomplete="off"></label>
+    <label>Google Books 金鑰（選填，用來查繁體書目）<input name="googleKey" type="password" autocomplete="off"></label>
     <p id="cfgMsg" class="warn" hidden></p>
     <div class="actions">
       <button id="disconnectBtn" type="button" class="danger" hidden>中斷連線</button>
@@ -89,6 +90,6 @@
   </form>
 </dialog>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
