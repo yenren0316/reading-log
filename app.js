@@ -292,7 +292,19 @@ const CFG_FIELDS = ['owner', 'repo', 'branch', 'path', 'token'];
 
 $('syncBtn').addEventListener('click', () => {
   const cfg = readLS(LS_CFG);
-  if (cfg) for (const f of CFG_FIELDS) cfgForm.elements[f].value = cfg[f] || '';
+  if (cfg) {
+    for (const f of CFG_FIELDS) cfgForm.elements[f].value = cfg[f] || '';
+  } else if (!cfgForm.elements.owner.value) {
+    // On GitHub Pages the address already says which repo this site lives in.
+    const host = location.hostname.match(/^([^.]+)\.github\.io$/);
+    if (host) {
+      cfgForm.elements.owner.value = host[1];
+      cfgForm.elements.repo.value = location.pathname.split('/')[1] || `${host[1]}.github.io`;
+    }
+  }
+  const { owner, repo, path } = cfgForm.elements;
+  $('cfgWhere').textContent = owner.value ? `${owner.value}/${repo.value}/${path.value}` : '尚未設定';
+  $('cfgAdvanced').open = !owner.value || !repo.value;
   $('disconnectBtn').hidden = !cfg;
   const msg = $('cfgMsg');
   const failed = $('syncBtn').dataset.state === 'error';

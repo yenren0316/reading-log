@@ -79,3 +79,6 @@ label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width
 .spacer { flex: 1; }
 .hint { margin: 0; font-size: 13px; color: var(--muted); }
 .warn { margin: 0; font-size: 14px; color: var(--owned); overflow-wrap: anywhere; }
+details { font-size: 13px; color: var(--muted); }
+details summary { cursor: pointer; padding: 4px 0; overflow-wrap: anywhere; }
+details[open] { display: grid; gap: 12px; }

@@ -63,6 +63,8 @@
   <form id="cfgForm" method="dialog">
     <h2>GitHub 同步設定</h2>
     <p class="hint">資料會存成指定 repo 裡的一個 JSON 檔。權杖只存在這台裝置的瀏覽器裡。</p>
+    <details id="cfgAdvanced">
+      <summary>儲存位置：<span id="cfgWhere"></span></summary>
     <div class="row">
       <label>帳號<input name="owner" required autocomplete="off" autocapitalize="off"></label>
       <label>Repo<input name="repo" required autocomplete="off" autocapitalize="off"></label>
@@ -71,6 +73,7 @@
       <label>分支<input name="branch" required value="main" autocomplete="off" autocapitalize="off"></label>
       <label>檔案路徑<input name="path" required value="data/books.json" autocomplete="off" autocapitalize="off"></label>
     </div>
+    </details>
     <label>存取權杖<input name="token" type="password" required autocomplete="off"></label>
     <p id="cfgMsg" class="warn" hidden></p>
     <div class="actions">
