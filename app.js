@@ -255,7 +255,7 @@ function checkDuplicate() {
     : '';
 }
 
-/* ---------- book lookup (Google Books) ---------- */
+/* ---------- book lookup (NeoDB, then Google Books) ---------- */
 
 let lookupTimer = 0;
 let lookupAbort = null;
@@ -274,26 +274,60 @@ function scheduleLookup(query) {
   if (query.length < 2 || (/^[\d-\s]+$/.test(query) && !isIsbn)) return;
   lookupTimer = setTimeout(() => lookup(isIsbn ? `isbn:${digits}` : query), 450);
 }
+// Traditional Chinese editions first: Taiwan / Hong Kong ISBN ranges, or a zh-tw / zh-hk language tag.
+function isTraditional(isbn, languages) {
+  return /^978(957|986|626|962|988)/.test(isbn) || languages.some(l => /^zh-(tw|hk|hant)/i.test(l));
+}
+async function searchNeoDB(q, signal) {
+  const res = await fetch('https://neodb.social/api/catalog/search?category=book&query=' + encodeURIComponent(q.replace(/^isbn:/, '')), { signal });
+  if (!res.ok) throw new Error(String(res.status));
+  return ((await res.json()).data || []).map(b => ({
+    title: b.display_title || b.title || '',
+    author: (b.author || []).join('、'),
+    publisher: b.pub_house || '',
+    year: b.pub_year ? String(b.pub_year) : '',
+    isbn: b.isbn || '',
+    languages: b.language || [],
+  }));
+}
+async function searchGoogle(q, signal) {
+  const res = await fetch('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=8&country=TW&q=' + encodeURIComponent(q), { signal });
+  if (!res.ok) throw new Error(String(res.status));
+  return ((await res.json()).items || []).map(item => {
+    const v = item.volumeInfo || {};
+    const ids = v.industryIdentifiers || [];
+    return {
+      title: v.title || '',
+      author: (v.authors || []).join('、'),
+      publisher: v.publisher || '',
+      year: (v.publishedDate || '').slice(0, 4),
+      isbn: (ids.find(i => i.type === 'ISBN_13') || ids.find(i => i.type === 'ISBN_10') || {}).identifier || '',
+      languages: v.language ? [v.language] : [],
+    };
+  });
+}
 async function lookup(q) {
   lookupAbort = new AbortController();
+  const { signal } = lookupAbort;
   const box = $('suggest');
   try {
-    const url = 'https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=8&country=TW&q=' + encodeURIComponent(q);
-    const res = await fetch(url, { signal: lookupAbort.signal });
-    if (!res.ok) throw new Error(String(res.status));
-    const items = ((await res.json()).items || []).map(item => {
-      const v = item.volumeInfo || {};
-      const ids = v.industryIdentifiers || [];
-      const isbn = (ids.find(i => i.type === 'ISBN_13') || ids.find(i => i.type === 'ISBN_10') || {}).identifier || '';
-      return {
-        title: v.title || '',
-        author: (v.authors || []).join('、'),
-        publisher: v.publisher || '',
-        year: (v.publishedDate || '').slice(0, 4),
-        isbn,
-        zh: (v.language || '').startsWith('zh'),
-      };
-    }).filter(b => b.title).sort((x, y) => y.zh - x.zh);
+    let items = [];
+    let failed = 0;
+    // NeoDB first; Google Books only when NeoDB has nothing (its keyless quota often runs out).
+    for (const search of [searchNeoDB, searchGoogle]) {
+      try {
+        items = (await search(q, signal)).filter(b => b.title);
+      } catch (err) {
+        if (err.name === 'AbortError') throw err;
+        failed++;
+      }
+      if (items.length) break;
+    }
+    if (!items.length && failed === 2) throw new Error('lookup unavailable');
+    items = items
+      .map(b => ({ ...b, trad: isTraditional(b.isbn, b.languages) }))
+      .sort((x, y) => y.trad - x.trad)
+      .slice(0, 10);
     if (!items.length) {
       box.replaceChildren(el('li', { className: 'none' }, '查不到書目資料，請手動填寫'));
     } else {
