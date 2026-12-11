@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>閱讀紀錄</title>
+<meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1a18" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css?v=8">
+</head>
+<body>
+<header class="top">
+  <h1>閱讀紀錄</h1>
+  <button id="syncBtn" class="sync" type="button" title="同步設定"><span class="dot"></span><span id="syncText">本機模式</span></button>
+</header>
+
+<main>
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="搜尋書名、作者、ISBN" autocomplete="off">
+    <button id="addBtn" class="primary" type="button">＋ 新增</button>
+  </div>
+  <nav id="filters" class="filters" aria-label="依狀態篩選"></nav>
+  <ul id="list" class="list"></ul>
+  <p id="empty" class="empty" hidden></p>
+</main>
+
+<footer class="foot">
+  <button id="exportBtn" type="button" class="link">匯出 JSON</button>
+  <button id="importBtn" type="button" class="link">匯入 JSON</button>
+  <input id="importFile" type="file" accept="application/json,.json" hidden>
+</footer>
+
+<dialog id="bookDlg">
+  <form id="bookForm" method="dialog">
+    <h2 id="bookDlgTitle">新增書籍</h2>
+    <label>書名<input name="title" required autocomplete="off"></label>
+    <ul id="suggest" class="suggest" hidden></ul>
+    <p id="dupWarn" class="warn" hidden></p>
+    <div class="row">
+      <label>作者<input name="author" autocomplete="off"></label>
+      <label>出版社<input name="publisher" autocomplete="off"></label>
+    </div>
+    <div class="row">
+      <label>狀態<select name="status"></select></label>
+      <label>格式<select name="format"></select></label>
+    </div>
+    <label>ISBN<input name="isbn" inputmode="numeric" autocomplete="off"></label>
+    <div class="row">
+      <label>購入日<input name="purchased" type="date"></label>
+      <label>開始日<input name="started" type="date"></label>
+      <label>讀完日<input name="finished" type="date"></label>
+    </div>
+    <label>備註<textarea name="note" rows="2"></textarea></label>
+    <div class="actions">
+      <button id="deleteBtn" type="button" class="danger" hidden>刪除</button>
+      <span class="spacer"></span>
+      <button id="cancelBtn" type="button">取消</button>
+      <button type="submit" class="primary" value="save">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="cfgDlg">
+  <form id="cfgForm" method="dialog" novalidate>
+    <h2>同步與書目設定</h2>
+    <p class="hint">資料會存成指定 repo 裡的一個 JSON 檔。權杖與金鑰只存在這台裝置的瀏覽器裡。</p>
+    <details id="cfgAdvanced">
+      <summary>儲存位置：<span id="cfgWhere"></span></summary>
+    <div class="row">
+      <label>帳號<input name="owner" required autocomplete="off" autocapitalize="off"></label>
+      <label>Repo<input name="repo" required autocomplete="off" autocapitalize="off"></label>
+    </div>
+    <div class="row">
+      <label>分支<input name="branch" required value="main" autocomplete="off" autocapitalize="off"></label>
+      <label>檔案路徑<input name="path" required value="data/books.json" autocomplete="off" autocapitalize="off"></label>
+    </div>
+    </details>
+    <label>存取權杖<input name="token" type="password" required autocomplete="off"></label>
+    <label>Google Books 金鑰（選填，用來查繁體書目）<input name="googleKey" type="password" autocomplete="off"></label>
+    <p id="cfgMsg" class="warn" hidden></p>
+    <div class="actions">
+      <button id="disconnectBtn" type="button" class="danger" hidden>中斷連線</button>
+      <span class="spacer"></span>
+      <button id="cfgCancelBtn" type="button">取消</button>
+      <button type="submit" class="primary">測試並儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js?v=8"></script>
+</body>
+</html>
