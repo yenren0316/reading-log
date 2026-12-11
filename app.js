@@ -255,8 +255,9 @@ function checkDuplicate() {
     : '';
 }
 
-/* ---------- book lookup (NeoDB, then Google Books) ---------- */
+/* ---------- book lookup (Google Books) ---------- */
 
+const LS_GKEY = 'readingLog.googleBooksKey';
 let lookupTimer = 0;
 let lookupAbort = null;
 
@@ -266,32 +267,14 @@ function clearSuggest() {
   $('suggest').hidden = true;
   $('suggest').replaceChildren();
 }
-function scheduleLookup(query) {
-  clearSuggest();
-  query = query.trim();
-  const digits = query.replace(/[-\s]/g, '');
-  const isIsbn = /^(\d{9}[\dXx]|\d{13})$/.test(digits);
-  if (query.length < 2 || (/^[\d-\s]+$/.test(query) && !isIsbn)) return;
-  lookupTimer = setTimeout(() => lookup(isIsbn ? `isbn:${digits}` : query), 450);
+function setIsbnMsg(text) {
+  $('isbnMsg').hidden = !text;
+  $('isbnMsg').textContent = text || '';
 }
-// Traditional Chinese editions first: Taiwan / Hong Kong ISBN ranges, or a zh-tw / zh-hk language tag.
+// Traditional Chinese editions: Taiwan / Hong Kong ISBN ranges, or a zh-tw / zh-hk language tag.
 function isTraditional(isbn, languages) {
   return /^978(957|986|626|962|988)/.test(isbn) || languages.some(l => /^zh-(tw|hk|hant)/i.test(l));
 }
-async function searchNeoDB(q, signal) {
-  const res = await fetch('https://neodb.social/api/catalog/search?category=book&query=' + encodeURIComponent(q.replace(/^isbn:/, '')), { signal });
-  if (!res.ok) throw new Error(String(res.status));
-  return ((await res.json()).data || []).map(b => ({
-    title: b.display_title || b.title || '',
-    author: (b.author || []).join('、'),
-    publisher: b.pub_house || '',
-    year: b.pub_year ? String(b.pub_year) : '',
-    isbn: b.isbn || '',
-    languages: b.language || [],
-  }));
-}
-const LS_GKEY = 'readingLog.googleBooksKey';
-
 function mapGoogle(data) {
   return (data.items || []).map(item => {
     const v = item.volumeInfo || {};
@@ -304,77 +287,101 @@ function mapGoogle(data) {
       isbn: (ids.find(i => i.type === 'ISBN_13') || ids.find(i => i.type === 'ISBN_10') || {}).identifier || '',
       languages: v.language ? [v.language] : [],
     };
-  });
+  }).filter(b => b.title);
 }
-async function searchGoogle(q, signal) {
-  const base = 'https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=10&country=TW&key='
-    + encodeURIComponent(readLS(LS_GKEY)) + '&q=' + encodeURIComponent(q);
-  // Ask for Traditional Chinese first; if that finds nothing, ask again unrestricted and filter here.
-  for (const extra of ['&langRestrict=zh-TW', '']) {
-    const res = await fetch(base + extra, { signal });
-    if (!res.ok) {
-      // Pass on Google's own explanation so a key problem can be told apart from a quota one.
-      let reason = '';
-      try {
-        const e = (await res.json()).error;
-        const codes = [...(e.errors || []), ...(e.details || [])].map(d => d.reason).filter(Boolean);
-        reason = [e.message, ...new Set(codes)].filter(Boolean).join(' / ');
-      } catch { /* no details */ }
-      throw new Error(`${res.status} ${reason}`.trim());
-    }
-    const items = mapGoogle(await res.json());
-    const kept = extra ? items : items.filter(b => isTraditional(b.isbn, b.languages));
-    if (kept.length) return kept;
+async function googleFetch(q, extra, signal) {
+  const key = readLS(LS_GKEY);
+  if (!key) throw new Error('請先在右上角的設定填入 Google Books 金鑰');
+  const res = await fetch('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=10&country=TW&key='
+    + encodeURIComponent(key) + '&q=' + encodeURIComponent(q) + extra, { signal });
+  if (!res.ok) {
+    // Pass on Google's own explanation so a key problem can be told apart from a quota one.
+    let reason = '';
+    try {
+      const e = (await res.json()).error;
+      const codes = [...(e.errors || []), ...(e.details || [])].map(d => d.reason).filter(Boolean);
+      reason = [e.message, ...new Set(codes)].filter(Boolean).join(' / ');
+    } catch { /* no details */ }
+    throw new Error(`Google Books 查詢失敗：${res.status} ${reason}`.trim());
   }
-  return [];
+  return mapGoogle(await res.json());
 }
-async function lookup(q) {
+async function searchByTitle(q, signal) {
+  // Ask for Traditional Chinese first; if that finds nothing, ask again unrestricted and filter here.
+  const restricted = await googleFetch(q, '&langRestrict=zh-TW', signal);
+  if (restricted.length) return restricted;
+  return (await googleFetch(q, '', signal)).filter(b => isTraditional(b.isbn, b.languages));
+}
+
+function fillFrom(book, fields, onlyEmpty) {
+  for (const f of fields) {
+    const input = bookForm.elements[f];
+    if (book[f] && !(onlyEmpty && input.value.trim())) input.value = book[f];
+  }
+  checkDuplicate();
+}
+
+// Title: list candidates to pick from.
+async function lookupTitle(q) {
   lookupAbort = new AbortController();
-  const { signal } = lookupAbort;
   const box = $('suggest');
-  const hasKey = Boolean(readLS(LS_GKEY));
-  // With a personal key Google Books goes first; NeoDB fills in what it misses.
-  const sources = hasKey ? [['Google Books', searchGoogle], ['NeoDB', searchNeoDB]] : [['NeoDB', searchNeoDB]];
-  let items = [];
-  const notes = [];
+  let rows;
   try {
-    for (const [name, search] of sources) {
-      try {
-        items = (await search(q, signal)).filter(b => b.title && (search === searchGoogle || isTraditional(b.isbn, b.languages)));
-      } catch (err) {
-        if (err.name === 'AbortError') throw err;
-        notes.push(name === 'Google Books' ? `Google Books 查詢失敗：${err.message}` : `${name} 暫時無法查詢`);
-      }
-      if (items.length) break;
-    }
-  } catch { return; }
-  const rows = items.slice(0, 10).map(b => {
-    const btn = el('button', { type: 'button' },
-      el('span', { className: 'title' }, b.title),
-      el('span', { className: 'meta' }, [b.author, b.publisher, b.year, b.isbn].filter(Boolean).join('・')));
-    btn.addEventListener('click', () => {
-      for (const f of ['title', 'author', 'publisher', 'isbn']) if (b[f]) bookForm.elements[f].value = b[f];
-      clearSuggest();
-      checkDuplicate();
+    const items = await searchByTitle(q, lookupAbort.signal);
+    rows = items.map(b => {
+      const btn = el('button', { type: 'button' },
+        el('span', { className: 'title' }, b.title),
+        el('span', { className: 'meta' }, [b.author, b.publisher, b.year, b.isbn].filter(Boolean).join('・')));
+      btn.addEventListener('click', () => {
+        fillFrom(b, ['title', 'author', 'publisher', 'isbn'], false);
+        clearSuggest();
+      });
+      return el('li', null, btn);
     });
-    return el('li', null, btn);
-  });
-  if (!rows.length) rows.push(el('li', { className: 'none' }, '查不到繁體書目，請手動填寫'));
-  rows.push(...notes.map(n => el('li', { className: 'none' }, n)));
+    if (!rows.length) rows = [el('li', { className: 'none' }, '查不到繁體書目，請手動填寫')];
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    rows = [el('li', { className: 'none' }, err.message)];
+  }
   box.replaceChildren(...rows);
   box.hidden = false;
 }
 
-for (const name of ['title', 'isbn']) {
-  const onChange = e => {
-    checkDuplicate();
-    // Skip half-typed input from a Chinese input method; compositionend fires when it settles.
-    if (!e.isComposing) scheduleLookup(e.target.value);
-  };
-  bookForm.elements[name].addEventListener('input', onChange);
-  bookForm.elements[name].addEventListener('compositionend', onChange);
+// ISBN: an exact match, so fill the other fields straight away (without overwriting what is already typed).
+async function lookupIsbn(digits) {
+  lookupAbort = new AbortController();
+  setIsbnMsg('查詢中…');
+  try {
+    const items = await googleFetch(`isbn:${digits}`, '', lookupAbort.signal);
+    const book = items.find(b => b.isbn.replace(/-/g, '') === digits) || items[0];
+    if (!book) return setIsbnMsg('查不到這個 ISBN，請手動填寫');
+    fillFrom(book, ['title', 'author', 'publisher'], true);
+    setIsbnMsg(`已帶入：《${book.title}》`);
+  } catch (err) {
+    if (err.name !== 'AbortError') setIsbnMsg(err.message);
+  }
 }
-$('bookDlg').addEventListener('close', clearSuggest);
+
+function onLookupInput(e) {
+  checkDuplicate();
+  // Skip half-typed input from a Chinese input method; compositionend fires when it settles.
+  if (e.isComposing) return;
+  clearSuggest();
+  const value = e.target.value.trim();
+  if (e.target.name === 'isbn') {
+    setIsbnMsg('');
+    const digits = value.replace(/[-\s]/g, '').toUpperCase();
+    if (/^(\d{9}[\dX]|\d{13})$/.test(digits)) lookupTimer = setTimeout(() => lookupIsbn(digits), 300);
+  } else if (value.length >= 2) {
+    lookupTimer = setTimeout(() => lookupTitle(value), 450);
+  }
+}
+for (const name of ['title', 'isbn']) {
+  bookForm.elements[name].addEventListener('input', onLookupInput);
+  bookForm.elements[name].addEventListener('compositionend', onLookupInput);
+}
+$('bookDlg').addEventListener('close', () => { clearSuggest(); setIsbnMsg(''); });
+
 bookForm.elements.status.addEventListener('change', () => {
   const { status, started, finished } = bookForm.elements;
   if (status.value === 'reading' && !started.value) started.value = today();

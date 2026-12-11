@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header class="top">
@@ -38,6 +38,8 @@
     <h2 id="bookDlgTitle">新增書籍</h2>
     <label>書名<input name="title" required autocomplete="off"></label>
     <ul id="suggest" class="suggest" hidden></ul>
+    <label>ISBN（填完會自動帶入書名、作者、出版社）<input name="isbn" inputmode="numeric" autocomplete="off"></label>
+    <p id="isbnMsg" class="hint" hidden></p>
     <p id="dupWarn" class="warn" hidden></p>
     <div class="row">
       <label>作者<input name="author" autocomplete="off"></label>
@@ -47,7 +49,6 @@
       <label>狀態<select name="status"></select></label>
       <label>格式<select name="format"></select></label>
     </div>
-    <label>ISBN<input name="isbn" inputmode="numeric" autocomplete="off"></label>
     <div class="row">
       <label>購入日<input name="purchased" type="date"></label>
       <label>開始日<input name="started" type="date"></label>
@@ -90,6 +91,6 @@
   </form>
 </dialog>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
