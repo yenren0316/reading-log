@@ -58,18 +58,8 @@
     },
     {
       "id": "08d760f1-a092-4596-b134-a2b6affbdb30",
-      "createdAt": "2026-12-11T06:05:54.818Z",
-      "title": "魚眼",
-      "author": "薛西斯",
-      "publisher": "",
-      "status": "reading",
-      "format": "readmoo",
-      "isbn": "9786267315101",
-      "purchased": "",
-      "started": "2026-12-11",
-      "finished": "",
-      "note": "",
-      "updatedAt": "2026-12-11T06:08:33.378Z"
+      "deleted": true,
+      "updatedAt": "2026-12-11T06:08:41.688Z"
     },
     {
       "id": "139c55df-71cd-439a-9ebe-ab46eb33b786",
