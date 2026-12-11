@@ -40,6 +40,21 @@
       "finished": "2026-12-11",
       "note": "",
       "updatedAt": "2026-12-11T06:04:16.019Z"
+    },
+    {
+      "id": "db7a8103-d4b0-49cd-a6a1-f89257e68963",
+      "createdAt": "2026-12-11T06:04:21.907Z",
+      "title": "蛤蟆",
+      "author": "",
+      "publisher": "",
+      "status": "want",
+      "format": "paper",
+      "isbn": "",
+      "purchased": "",
+      "started": "",
+      "finished": "",
+      "note": "",
+      "updatedAt": "2026-12-11T06:04:21.907Z"
     }
   ]
 }
