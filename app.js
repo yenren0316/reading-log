@@ -312,7 +312,12 @@ async function searchGoogle(q, signal) {
   // Ask for Traditional Chinese first; if that finds nothing, ask again unrestricted and filter here.
   for (const extra of ['&langRestrict=zh-TW', '']) {
     const res = await fetch(base + extra, { signal });
-    if (!res.ok) throw new Error(String(res.status));
+    if (!res.ok) {
+      // Pass on Google's own explanation so a key problem can be told apart from a quota one.
+      let reason = '';
+      try { reason = (await res.json()).error.message || ''; } catch { /* no details */ }
+      throw new Error(`${res.status} ${reason}`.trim());
+    }
     const items = mapGoogle(await res.json());
     const kept = extra ? items : items.filter(b => isTraditional(b.isbn, b.languages));
     if (kept.length) return kept;
@@ -334,9 +339,7 @@ async function lookup(q) {
         items = (await search(q, signal)).filter(b => b.title && (search === searchGoogle || isTraditional(b.isbn, b.languages)));
       } catch (err) {
         if (err.name === 'AbortError') throw err;
-        notes.push(name === 'Google Books' && /^(400|403)$/.test(err.message)
-          ? 'Google Books 金鑰無法使用，請檢查金鑰與網站限制設定'
-          : `${name} 暫時無法查詢`);
+        notes.push(name === 'Google Books' ? `Google Books 查詢失敗：${err.message}` : `${name} 暫時無法查詢`);
       }
       if (items.length) break;
     }

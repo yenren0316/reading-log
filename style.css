@@ -88,3 +88,4 @@ details[open] { display: grid; gap: 12px; }
 .suggest .title { font-weight: 600; overflow-wrap: anywhere; }
 .suggest .meta, .suggest .none { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .suggest .none { padding: 8px 10px; }
+input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 42px; max-width: 100%; }
